@@ -89,7 +89,6 @@ def configure_server_for_http():
     if oauth21_enabled:
         if not config.is_configured():
             logger.warning("⚠️  OAuth 2.1 enabled but OAuth credentials not configured")
-            return
 
         if not GOOGLE_REMOTE_AUTH_AVAILABLE:
             logger.error("CRITICAL: OAuth 2.1 enabled but FastMCP 2.11.1+ is not properly installed.")
@@ -98,7 +97,7 @@ def configure_server_for_http():
                 "OAuth 2.1 requires FastMCP 2.11.1+ with RemoteAuthProvider support. "
                 "Please reinstall dependencies using 'uv sync --frozen'."
             )
-        
+
         logger.info("🔐 OAuth 2.1 enabled with automatic OAuth 2.0 fallback for legacy clients")
         try:
             _auth_provider = GoogleRemoteAuthProvider()

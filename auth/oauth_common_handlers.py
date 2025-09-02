@@ -69,6 +69,8 @@ async def handle_oauth_authorize(request: Request):
 async def handle_proxy_token_exchange(request: Request):
     """Common handler for OAuth token exchange proxy with comprehensive error handling."""
     origin = request.headers.get("origin")
+    client_id = None
+    client_secret = None
 
     if request.method == "OPTIONS":
         cors_headers = get_development_cors_headers(origin)
@@ -98,6 +100,8 @@ async def handle_proxy_token_exchange(request: Request):
                 if client_id:
                     form_data['client_id'] = [client_id]
                     logger.debug("Added missing client_id to token request")
+            else:
+                client_id = form_data['client_id'][0]
 
             # Check if client_secret is missing (public client using PKCE)
             if 'client_secret' not in form_data:
@@ -105,6 +109,8 @@ async def handle_proxy_token_exchange(request: Request):
                 if client_secret:
                     form_data['client_secret'] = [client_secret]
                     logger.debug("Added missing client_secret to token request")
+            else:
+                client_secret = form_data['client_secret'][0]
 
             # Reconstruct body with added credentials
             body = urlencode(form_data, doseq=True).encode('utf-8')
@@ -135,12 +141,15 @@ async def handle_proxy_token_exchange(request: Request):
                                     # Get signing key from JWT header
                                     signing_key = jwks_client.get_signing_key_from_jwt(response_data["id_token"])
 
+                                    client_id = client_id or os.getenv("GOOGLE_OAUTH_CLIENT_ID")
+                                    client_secret = client_secret or os.getenv("GOOGLE_OAUTH_CLIENT_SECRET")
+
                                     # Verify and decode the ID token
                                     id_token_claims = jwt.decode(
                                         response_data["id_token"],
                                         signing_key.key,
                                         algorithms=["RS256"],
-                                        audience=os.getenv("GOOGLE_OAUTH_CLIENT_ID"),
+                                        audience=client_id,
                                         issuer="https://accounts.google.com"
                                     )
                                     user_email = id_token_claims.get("email")
@@ -174,8 +183,8 @@ async def handle_proxy_token_exchange(request: Request):
                                             token=response_data["access_token"],
                                             refresh_token=response_data.get("refresh_token"),
                                             token_uri="https://oauth2.googleapis.com/token",
-                                            client_id=os.getenv("GOOGLE_OAUTH_CLIENT_ID"),
-                                            client_secret=os.getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
+                                            client_id=client_id,
+                                            client_secret=client_secret,
                                             scopes=response_data.get("scope", "").split() if response_data.get("scope") else None,
                                             expiry=expiry
                                         )

@@ -62,18 +62,15 @@ class GoogleRemoteAuthProvider(RemoteAuthProvider):
         # Get configuration from OAuth config
         from auth.oauth_config import get_oauth_config
         config = get_oauth_config()
-        
+
         self.client_id = config.client_id
         self.client_secret = config.client_secret
         self.base_url = config.get_oauth_base_url()
         self.port = config.port
 
         if not self.client_id:
-            logger.error(
-                "GOOGLE_OAUTH_CLIENT_ID not set - OAuth 2.1 authentication will not work"
-            )
-            raise ValueError(
-                "GOOGLE_OAUTH_CLIENT_ID environment variable is required for OAuth 2.1 authentication"
+            logger.warning(
+                "GOOGLE_OAUTH_CLIENT_ID not set - OAuth 2.1 authentication requires the client to pass the ID"
             )
 
         # Configure JWT verifier for Google tokens
@@ -186,7 +183,7 @@ class GoogleRemoteAuthProvider(RemoteAuthProvider):
                         token_info = await response.json()
 
                         # Verify the token is for our client
-                        if token_info.get("aud") != self.client_id:
+                        if self.client_id and token_info.get("aud") != self.client_id:
                             logger.error(
                                 f"Token audience mismatch: expected {self.client_id}, got {token_info.get('aud')}"
                             )
