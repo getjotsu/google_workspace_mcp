@@ -176,7 +176,7 @@ class GoogleRemoteAuthProvider(RemoteAuthProvider):
                     async with session.get(url) as response:
                         if response.status != 200:
                             logger.error(
-                                f"Token verification failed: {response.status}"
+                                f"Token verification failed: {response.status}: {await response.text()}"
                             )
                             return None
 
