@@ -37,6 +37,8 @@ async def handle_oauth_authorize(request: Request):
 
     # Get query parameters
     params = dict(request.query_params)
+    params["include_granted_scopes"] = "true"
+    params["access_type"] = "offline"
 
     # Add our client ID if not provided
     client_id = os.getenv("GOOGLE_OAUTH_CLIENT_ID")
