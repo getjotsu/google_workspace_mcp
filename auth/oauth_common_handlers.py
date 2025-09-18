@@ -39,6 +39,7 @@ async def handle_oauth_authorize(request: Request):
     params = dict(request.query_params)
     params["include_granted_scopes"] = "true"
     params["access_type"] = "offline"
+    params["prompt"] = "consent"
 
     # Add our client ID if not provided
     client_id = os.getenv("GOOGLE_OAUTH_CLIENT_ID")
@@ -54,10 +55,11 @@ async def handle_oauth_authorize(request: Request):
     enabled_tool_scopes = get_current_scopes()
     all_scopes = set(client_scopes) | set(enabled_tool_scopes)
     params["scope"] = " ".join(sorted(all_scopes))
-    logger.info(f"OAuth 2.1 authorization: Requesting scopes: {params['scope']}")
+    # logger.info(f"OAuth 2.1 authorization: Requesting scopes: {params['scope']}")
 
     # Build Google authorization URL
     google_auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode(params)
+    logger.info(f"OAuth 2.1 authorization: %s", google_auth_url)
 
     # Return redirect with development CORS headers if needed
     cors_headers = get_development_cors_headers(origin)
